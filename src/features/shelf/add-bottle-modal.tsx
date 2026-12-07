@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import type { Fragrance } from "@/domain/fragrance";
+import { filterCatalog } from "@/domain/search";
 
 type AddBottleModalProps = {
   open: boolean;
@@ -39,26 +40,10 @@ export function AddBottleModal({
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [open, onClose]);
 
-  const filtered = useMemo(() => {
-    const term = query.trim().toLowerCase();
-    if (!term) {
-      return catalog;
-    }
-
-    return catalog.filter((bottle) => {
-      const haystack = [
-        bottle.name,
-        bottle.house,
-        bottle.family,
-        bottle.concentration,
-        ...bottle.notes.map((note) => note.name),
-      ]
-        .join(" ")
-        .toLowerCase();
-
-      return haystack.includes(term);
-    });
-  }, [catalog, query]);
+  const filtered = useMemo(
+    () => filterCatalog(catalog, query),
+    [catalog, query],
+  );
 
   if (!open) {
     return null;

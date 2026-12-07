@@ -12,6 +12,7 @@ import {
   type Fragrance,
   type NoteLayer,
 } from "@/domain/fragrance";
+import { filterCatalog } from "@/domain/search";
 
 type BlindBuyViewProps = {
   catalog: readonly Fragrance[];
@@ -109,25 +110,10 @@ export function BlindBuyView({
     [shelf],
   );
 
-  const filteredCatalog = useMemo(() => {
-    const term = query.trim().toLowerCase();
-    if (!term) {
-      return catalog;
-    }
-
-    return catalog.filter((bottle) => {
-      const haystack = [
-        bottle.name,
-        bottle.house,
-        bottle.family,
-        bottle.concentration,
-        ...bottle.notes.map((note) => note.name),
-      ]
-        .join(" ")
-        .toLowerCase();
-      return haystack.includes(term);
-    });
-  }, [catalog, query]);
+  const filteredCatalog = useMemo(
+    () => filterCatalog(catalog, query),
+    [catalog, query],
+  );
 
   const selectedBottle = useMemo(() => {
     if (!selectedId) {
