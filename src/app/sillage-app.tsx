@@ -1,12 +1,15 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { z } from "zod";
 import { ADDED_VIA_SOURCES, type Fragrance } from "@/domain/fragrance";
+import { BlindBuyView } from "@/features/blind-buy/blind-buy-view";
 import type { ShelfEntry } from "@/features/shelf/load-shelf";
 import { ShelfView } from "@/features/shelf/shelf-view";
 import { createSupabaseBrowserClient } from "@/supabase/client";
+
+type AppTab = "shelf" | "blind-buy";
 
 type SillageAppProps = {
   userEmail: string | null;
@@ -43,17 +46,39 @@ const errorResponseSchema = z.object({
   error: z.string(),
 });
 
+const TABS: ReadonlyArray<{ id: AppTab; label: string }> = [
+  { id: "shelf", label: "Shelf" },
+  { id: "blind-buy", label: "Blind Buy" },
+];
+
 export function SillageApp({
   userEmail,
   catalog,
   initialShelf,
 }: SillageAppProps) {
   const router = useRouter();
+  const [activeTab, setActiveTab] = useState<AppTab>("shelf");
   const [entries, setEntries] = useState<ShelfEntry[]>([...initialShelf]);
   const [undoState, setUndoState] = useState<UndoState | null>(null);
   const [toastError, setToastError] = useState<string | null>(null);
   const [undoing, setUndoing] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
+
+  const shelfFragrances = useMemo(() => {
+    const byId = new Map<string, Fragrance>();
+    for (const bottle of catalog) {
+      byId.set(bottle.id, bottle);
+    }
+
+    const result: Fragrance[] = [];
+    for (const entry of entries) {
+      const bottle = byId.get(entry.fragranceId);
+      if (bottle) {
+        result.push(bottle);
+      }
+    }
+    return result;
+  }, [catalog, entries]);
 
   async function handleSignOut() {
     setSigningOut(true);
@@ -212,6 +237,33 @@ export function SillageApp({
     return null;
   }
 
+  function renderActiveTab() {
+    switch (activeTab) {
+      case "shelf":
+        return (
+          <ShelfView
+            catalog={catalog}
+            entries={entries}
+            onAddBottle={handleAddBottle}
+            onRemoveEntry={handleRemoveEntry}
+            onLoadStarter={handleLoadStarter}
+          />
+        );
+      case "blind-buy":
+        return (
+          <BlindBuyView
+            catalog={catalog}
+            shelf={shelfFragrances}
+            onAddBottle={handleAddBottle}
+          />
+        );
+      default: {
+        const exhaustive: never = activeTab;
+        throw new Error(`Unhandled tab: ${String(exhaustive)}`);
+      }
+    }
+  }
+
   return (
     <div className="min-h-screen bg-bg text-ink">
       <header className="border-b border-hairline">
@@ -235,6 +287,30 @@ export function SillageApp({
             </button>
           </div>
         </div>
+
+        <nav
+          aria-label="Primary"
+          className="mx-auto flex max-w-4xl gap-8 px-6"
+        >
+          {TABS.map((tab) => {
+            const isActive = activeTab === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => setActiveTab(tab.id)}
+                aria-current={isActive ? "page" : undefined}
+                className={`cursor-pointer border-b-2 pb-3 text-sm transition-colors ${
+                  isActive
+                    ? "border-ink text-ink"
+                    : "border-transparent text-ink-muted hover:text-ink-secondary"
+                }`}
+              >
+                {tab.label}
+              </button>
+            );
+          })}
+        </nav>
       </header>
 
       <main className="mx-auto max-w-4xl px-6 py-10">
@@ -254,13 +330,7 @@ export function SillageApp({
           </div>
         ) : null}
 
-        <ShelfView
-          catalog={catalog}
-          entries={entries}
-          onAddBottle={handleAddBottle}
-          onRemoveEntry={handleRemoveEntry}
-          onLoadStarter={handleLoadStarter}
-        />
+        {renderActiveTab()}
       </main>
 
       {undoState ? (
