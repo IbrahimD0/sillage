@@ -1,0 +1,50 @@
+@import "tailwindcss";
+
+:root {
+  --bg: #faf8f4;
+  --surface: #ffffff;
+  --surface-subtle: #f4f0e8;
+  --ink: #1a1816;
+  --ink-secondary: #5c564f;
+  --ink-muted: #8a8278;
+  --hairline: #e6e0d6;
+  --hairline-strong: #d0c7b8;
+  --accent: #2c2620;
+  --accent-hover: #171411;
+  --positive: #2d5a42;
+  --positive-bg: #eef5f0;
+  --caution: #8a5a19;
+  --caution-bg: #fbf4e8;
+  --negative: #8c342b;
+  --negative-bg: #faeeec;
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-subtle: var(--surface-subtle);
+  --color-ink: var(--ink);
+  --color-ink-secondary: var(--ink-secondary);
+  --color-ink-muted: var(--ink-muted);
+  --color-hairline: var(--hairline);
+  --color-hairline-strong: var(--hairline-strong);
+  --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+  --color-positive: var(--positive);
+  --color-positive-bg: var(--positive-bg);
+  --color-caution: var(--caution);
+  --color-caution-bg: var(--caution-bg);
+  --color-negative: var(--negative);
+  --color-negative-bg: var(--negative-bg);
+  --font-serif: var(--font-newsreader), Georgia, "Times New Roman", serif;
+  --font-sans: var(--font-inter), system-ui, -apple-system, sans-serif;
+}
+
+html,
+body {
+  background-color: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
