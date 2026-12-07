@@ -7,7 +7,7 @@ import type { BlindBuyVerdict, Fragrance } from "./fragrance";
 import { computeOverlap, type OverlapResult } from "./overlap";
 import { scoreForContext } from "./wear-score";
 
-export type ClosestOwnedBottle = {
+type ClosestOwnedBottle = {
   fragrance: Fragrance;
   overlap: OverlapResult;
 };

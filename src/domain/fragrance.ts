@@ -31,13 +31,13 @@ export const OCCASIONS = [
 ] as const;
 export type Occasion = (typeof OCCASIONS)[number];
 
-export const TIME_OF_DAY = ["day", "night"] as const;
+const TIME_OF_DAY = ["day", "night"] as const;
 export type TimeOfDay = (typeof TIME_OF_DAY)[number];
 
 export const ADDED_VIA_SOURCES = ["search", "photo", "starter"] as const;
 export type AddedVia = (typeof ADDED_VIA_SOURCES)[number];
 
-export const STOP_REASONS = [
+const STOP_REASONS = [
   "completed",
   "timeout",
   "schema_error",
@@ -45,7 +45,7 @@ export const STOP_REASONS = [
 ] as const;
 export type StopReason = (typeof STOP_REASONS)[number];
 
-export const BLIND_BUY_VERDICTS = [
+const BLIND_BUY_VERDICTS = [
   "already_owned",
   "starter",
   "skip",
@@ -54,7 +54,7 @@ export const BLIND_BUY_VERDICTS = [
 ] as const;
 export type BlindBuyVerdict = (typeof BLIND_BUY_VERDICTS)[number];
 
-export type FragranceNote = {
+type FragranceNote = {
   name: string;
   layer: NoteLayer;
 };

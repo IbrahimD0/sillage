@@ -1,14 +1,14 @@
 import type { Fragrance, Occasion, TimeOfDay } from "./fragrance";
 
-export type WearContext = {
+type WearContext = {
   occasion: Occasion;
   timeOfDay: TimeOfDay;
   tempF: number;
 };
 
-export type ScoreComponent = "occasion" | "time" | "weather";
+type ScoreComponent = "occasion" | "time" | "weather";
 
-export type WearScore = {
+type WearScore = {
   total: number;
   occasion: number;
   time: number;
@@ -17,7 +17,7 @@ export type WearScore = {
   weakestNote: string | null;
 };
 
-export type RankedFragrance = {
+type RankedFragrance = {
   fragrance: Fragrance;
   score: WearScore;
 };

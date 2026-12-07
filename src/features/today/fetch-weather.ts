@@ -8,13 +8,9 @@ const openMeteoResponseSchema = z.object({
   }),
 });
 
-export type WeatherLookupResult =
+type WeatherLookupResult =
   | { ok: true; tempF: number }
-  | {
-      ok: false;
-      reason: "unsupported" | "denied" | "timeout" | "unavailable";
-      message: string;
-    };
+  | { ok: false; message: string };
 
 function getCurrentPosition(timeoutMs: number): Promise<GeolocationPosition> {
   return new Promise((resolve, reject) => {
@@ -31,9 +27,7 @@ function getCurrentPosition(timeoutMs: number): Promise<GeolocationPosition> {
   });
 }
 
-function isGeoError(
-  error: unknown,
-): error is { code: number; PERMISSION_DENIED: number; TIMEOUT: number } {
+function isGeoError(error: unknown): error is { code: number } {
   return (
     typeof error === "object" &&
     error !== null &&
@@ -51,7 +45,6 @@ export async function fetchLocalTemperatureF(): Promise<WeatherLookupResult> {
     if (error instanceof Error && error.message === "UNSUPPORTED") {
       return {
         ok: false,
-        reason: "unsupported",
         message: "Location is not available in this browser. Type °F above.",
       };
     }
@@ -60,14 +53,12 @@ export async function fetchLocalTemperatureF(): Promise<WeatherLookupResult> {
       if (error.code === 1) {
         return {
           ok: false,
-          reason: "denied",
           message: "Location access was denied. Type °F above instead.",
         };
       }
       if (error.code === 3) {
         return {
           ok: false,
-          reason: "timeout",
           message: "Location timed out after 4 seconds. Type °F above instead.",
         };
       }
@@ -75,7 +66,6 @@ export async function fetchLocalTemperatureF(): Promise<WeatherLookupResult> {
 
     return {
       ok: false,
-      reason: "unavailable",
       message: "Could not read your location. Type °F above instead.",
     };
   }
@@ -94,7 +84,6 @@ export async function fetchLocalTemperatureF(): Promise<WeatherLookupResult> {
     if (!response.ok) {
       return {
         ok: false,
-        reason: "unavailable",
         message: "Weather service is unavailable right now. Type °F above.",
       };
     }
@@ -104,7 +93,6 @@ export async function fetchLocalTemperatureF(): Promise<WeatherLookupResult> {
     if (!parsed.success) {
       return {
         ok: false,
-        reason: "unavailable",
         message: "Unexpected weather response. Type °F above instead.",
       };
     }
@@ -120,14 +108,12 @@ export async function fetchLocalTemperatureF(): Promise<WeatherLookupResult> {
     ) {
       return {
         ok: false,
-        reason: "timeout",
         message: "Weather lookup timed out after 4 seconds. Type °F above.",
       };
     }
 
     return {
       ok: false,
-      reason: "unavailable",
       message: "Weather lookup failed right now. Type °F above instead.",
     };
   }

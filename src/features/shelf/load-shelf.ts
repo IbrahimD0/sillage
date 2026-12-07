@@ -2,7 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
 import { ADDED_VIA_SOURCES, type AddedVia } from "@/domain/fragrance";
 
-export const STARTER_SHELF_SLUGS = [
+const STARTER_SHELF_SLUGS = [
   "dolce-gabbana-the-one",
   "armani-stronger-with-you-intensely",
   "french-avenue-liquid-brun",
@@ -37,12 +37,12 @@ export const shelfActionSchema = z.discriminatedUnion("action", [
   }),
 ]);
 
-export type ShelfAction = z.infer<typeof shelfActionSchema>;
+type ShelfAction = z.infer<typeof shelfActionSchema>;
 
-export type ShelfActionResult =
+type ShelfActionResult =
   | { status: "ok"; entry: ShelfEntry }
-  | { status: "removed"; shelfItemId: string }
-  | { status: "starter_loaded"; entries: ShelfEntry[]; addedCount: number }
+  | { status: "removed" }
+  | { status: "starter_loaded"; entries: ShelfEntry[] }
   | { status: "conflict"; message: string }
   | { status: "not_found"; message: string }
   | { status: "error"; message: string };
@@ -72,7 +72,8 @@ export async function loadShelf(
     .from("shelf_items")
     .select("id, fragrance_id, added_via, created_at")
     .is("deleted_at", null)
-    .order("created_at", { ascending: false });
+    .order("created_at", { ascending: false })
+    .order("id", { ascending: true });
 
   if (error) {
     throw new Error(`Failed to load shelf: ${error.message}`);
@@ -107,6 +108,12 @@ export async function applyShelfAction(
         if (error.code === "23505") {
           return { status: "conflict", message: "Already on your shelf." };
         }
+        if (error.code === "23503") {
+          return {
+            status: "not_found",
+            message: "Bottle not found in catalog.",
+          };
+        }
         return { status: "error", message: "Could not add bottle to shelf." };
       }
 
@@ -135,7 +142,7 @@ export async function applyShelfAction(
         return { status: "not_found", message: "Bottle not found on shelf." };
       }
 
-      return { status: "removed", shelfItemId: action.shelfItemId };
+      return { status: "removed" };
     }
 
     case "undo": {
@@ -194,33 +201,41 @@ export async function applyShelfAction(
         return { status: "error", message: "Invalid starter catalog rows." };
       }
 
-      const currentShelf = await loadShelf(supabase);
+      let currentShelf: ShelfEntry[];
+      try {
+        currentShelf = await loadShelf(supabase);
+      } catch {
+        return { status: "error", message: "Could not load your shelf." };
+      }
+
       const ownedIds = new Set(currentShelf.map((item) => item.fragranceId));
 
-      const toInsert = parsedStarter.data
-        .filter((bottle) => !ownedIds.has(bottle.id))
-        .map((bottle) => ({
-          user_id: userId,
-          fragrance_id: bottle.id,
-          added_via: "starter" as const,
-        }));
-
-      if (toInsert.length > 0) {
+      for (const bottle of parsedStarter.data) {
+        if (ownedIds.has(bottle.id)) {
+          continue;
+        }
         const { error: insertError } = await supabase
           .from("shelf_items")
-          .insert(toInsert);
+          .insert({
+            user_id: userId,
+            fragrance_id: bottle.id,
+            added_via: "starter",
+          });
 
         if (insertError && insertError.code !== "23505") {
           return { status: "error", message: "Could not load starter shelf." };
         }
       }
 
-      const updatedShelf = await loadShelf(supabase);
-      return {
-        status: "starter_loaded",
-        entries: updatedShelf,
-        addedCount: toInsert.length,
-      };
+      try {
+        const updatedShelf = await loadShelf(supabase);
+        return {
+          status: "starter_loaded",
+          entries: updatedShelf,
+        };
+      } catch {
+        return { status: "error", message: "Could not reload your shelf." };
+      }
     }
 
     default: {

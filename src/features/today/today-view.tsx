@@ -168,7 +168,6 @@ export function TodayView({ shelf, onGoToShelf }: TodayViewProps) {
                   <input
                     id="today-temp-input"
                     type="number"
-                    inputMode="numeric"
                     min={-60}
                     max={140}
                     value={tempInput}

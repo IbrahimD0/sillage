@@ -48,15 +48,9 @@ export async function POST(request: NextRequest) {
     case "ok":
       return NextResponse.json({ entry: result.entry }, { status: 200 });
     case "removed":
-      return NextResponse.json(
-        { removedId: result.shelfItemId },
-        { status: 200 },
-      );
+      return NextResponse.json({ ok: true }, { status: 200 });
     case "starter_loaded":
-      return NextResponse.json(
-        { entries: result.entries, addedCount: result.addedCount },
-        { status: 200 },
-      );
+      return NextResponse.json({ entries: result.entries }, { status: 200 });
     case "conflict":
       return NextResponse.json({ error: result.message }, { status: 409 });
     case "not_found":

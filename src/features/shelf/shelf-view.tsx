@@ -43,7 +43,7 @@ export function ShelfView({
   onOpenScan,
 }: ShelfViewProps) {
   const [loadingStarter, setLoadingStarter] = useState(false);
-  const [removingId, setRemovingId] = useState<string | null>(null);
+  const [removingIds, setRemovingIds] = useState<Set<string>>(() => new Set());
   const [actionError, setActionError] = useState<string | null>(null);
 
   const catalogById = useMemo(() => {
@@ -90,11 +90,15 @@ export function ShelfView({
 
   async function handleRemove(entry: ShelfEntry, name: string) {
     setActionError(null);
-    setRemovingId(entry.id);
+    setRemovingIds((prev) => new Set(prev).add(entry.id));
     try {
       await onRemoveEntry(entry, name);
     } finally {
-      setRemovingId(null);
+      setRemovingIds((prev) => {
+        const next = new Set(prev);
+        next.delete(entry.id);
+        return next;
+      });
     }
   }
 
@@ -185,7 +189,7 @@ export function ShelfView({
 
           <ul className="divide-y divide-hairline">
             {resolvedShelf.map(({ entry, fragrance }) => {
-              const isRemoving = removingId === entry.id;
+              const isRemoving = removingIds.has(entry.id);
               return (
                 <li
                   key={entry.id}

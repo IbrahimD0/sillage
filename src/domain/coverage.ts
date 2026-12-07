@@ -1,7 +1,7 @@
 import type { Fragrance, Occasion, TimeOfDay } from "./fragrance";
 import { scoreForContext } from "./wear-score";
 
-export type CoverageStatus = "gap" | "thin" | "covered";
+type CoverageStatus = "gap" | "thin" | "covered";
 
 export type CoverageMoment = {
   id: string;
@@ -11,13 +11,13 @@ export type CoverageMoment = {
   timeOfDay: TimeOfDay;
 };
 
-export type MomentCoverage = {
+type MomentCoverage = {
   moment: CoverageMoment;
   count: number;
   status: CoverageStatus;
 };
 
-export type ShelfCoverage = {
+type ShelfCoverage = {
   moments: MomentCoverage[];
   filledCount: number;
   totalMoments: number;

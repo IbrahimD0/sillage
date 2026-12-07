@@ -19,11 +19,13 @@ export function AddBottleModal({
   onAddBottle,
 }: AddBottleModalProps) {
   const [query, setQuery] = useState("");
-  const [busyId, setBusyId] = useState<string | null>(null);
+  const [busyIds, setBusyIds] = useState<Set<string>>(() => new Set());
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   useEffect(() => {
     if (!open) {
+      setQuery("");
+      setErrorMessage(null);
       return;
     }
 
@@ -64,14 +66,18 @@ export function AddBottleModal({
 
   async function handleAdd(fragranceId: string) {
     setErrorMessage(null);
-    setBusyId(fragranceId);
+    setBusyIds((prev) => new Set(prev).add(fragranceId));
     try {
       const error = await onAddBottle(fragranceId);
       if (error) {
         setErrorMessage(error);
       }
     } finally {
-      setBusyId(null);
+      setBusyIds((prev) => {
+        const next = new Set(prev);
+        next.delete(fragranceId);
+        return next;
+      });
     }
   }
 
@@ -134,7 +140,7 @@ export function AddBottleModal({
             <ul className="divide-y divide-hairline">
               {filtered.map((bottle) => {
                 const isOwned = ownedIds.has(bottle.id);
-                const isBusy = busyId === bottle.id;
+                const isBusy = busyIds.has(bottle.id);
 
                 return (
                   <li

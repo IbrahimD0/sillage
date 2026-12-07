@@ -5,10 +5,12 @@ import {
   evaluateBlindBuy,
   type BlindBuyEvaluation,
 } from "@/domain/blind-buy";
-import type {
-  BlindBuyVerdict,
-  Fragrance,
-  NoteLayer,
+import { COVERAGE_MOMENTS } from "@/domain/coverage";
+import {
+  NOTE_LAYERS,
+  type BlindBuyVerdict,
+  type Fragrance,
+  type NoteLayer,
 } from "@/domain/fragrance";
 
 type BlindBuyViewProps = {
@@ -43,7 +45,7 @@ function describeVerdict(
         toneClass: "border-positive/30 bg-positive-bg text-positive",
         summary:
           evaluation.newlyCoveredMoments.length > 0
-            ? `Your shelf is empty. This would cover ${evaluation.newlyCoveredMoments.length} of 20 moments right away.`
+            ? `Your shelf is empty. This would cover ${evaluation.newlyCoveredMoments.length} of ${COVERAGE_MOMENTS.length} moments right away.`
             : "Your shelf is empty. Any bottle you love makes a clean starting point.",
       };
     case "skip":
@@ -146,11 +148,12 @@ export function BlindBuyView({
     if (!selectedBottle) {
       return;
     }
+    const targetId = selectedBottle.id;
     setAddError(null);
     setAdding(true);
     try {
-      const error = await onAddBottle(selectedBottle.id);
-      if (error) {
+      const error = await onAddBottle(targetId);
+      if (error && targetId === selectedId) {
         setAddError(error);
       }
     } finally {
@@ -298,7 +301,7 @@ export function BlindBuyView({
                 ) : null}
 
                 <dl className="mt-5 grid gap-2 text-sm sm:grid-cols-3">
-                  {(["top", "heart", "base"] as const).map((layer) => {
+                  {NOTE_LAYERS.map((layer) => {
                     const layerNotes = notesForLayer(selectedBottle, layer);
                     return (
                       <div key={layer}>
@@ -349,34 +352,36 @@ export function BlindBuyView({
                 </div>
               ) : null}
 
-              <div>
-                <h3 className="font-serif text-xl font-normal text-ink">
-                  Newly covered moments
-                </h3>
-                {evaluation.newlyCoveredMoments.length === 0 ? (
-                  <p className="mt-2 text-sm text-ink-secondary">
-                    Adds no new moments beyond what your shelf already covers.
-                  </p>
-                ) : (
-                  <ul className="mt-3 flex flex-wrap gap-2">
-                    {evaluation.newlyCoveredMoments.map((moment) => (
-                      <li
-                        key={moment.id}
-                        className="border border-hairline bg-surface px-3 py-1 text-sm text-ink-secondary"
-                      >
-                        {moment.label} ({moment.tempF}°F)
-                      </li>
-                    ))}
-                  </ul>
-                )}
+              {evaluation.verdict !== "already_owned" ? (
+                <div>
+                  <h3 className="font-serif text-xl font-normal text-ink">
+                    Newly covered moments
+                  </h3>
+                  {evaluation.newlyCoveredMoments.length === 0 ? (
+                    <p className="mt-2 text-sm text-ink-secondary">
+                      Adds no new moments beyond what your shelf already covers.
+                    </p>
+                  ) : (
+                    <ul className="mt-3 flex flex-wrap gap-2">
+                      {evaluation.newlyCoveredMoments.map((moment) => (
+                        <li
+                          key={moment.id}
+                          className="border border-hairline bg-surface px-3 py-1 text-sm text-ink-secondary"
+                        >
+                          {moment.label} ({moment.tempF}°F)
+                        </li>
+                      ))}
+                    </ul>
+                  )}
 
-                {evaluation.addsNewFamily &&
-                evaluation.verdict !== "starter" ? (
-                  <p className="mt-3 text-sm text-ink-secondary">
-                    Opens a new family on your shelf: {selectedBottle.family}.
-                  </p>
-                ) : null}
-              </div>
+                  {evaluation.addsNewFamily &&
+                  evaluation.verdict !== "starter" ? (
+                    <p className="mt-3 text-sm text-ink-secondary">
+                      Opens a new family on your shelf: {selectedBottle.family}.
+                    </p>
+                  ) : null}
+                </div>
+              ) : null}
             </div>
           )}
         </div>

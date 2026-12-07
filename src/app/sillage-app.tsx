@@ -54,6 +54,16 @@ const TABS: ReadonlyArray<{ id: AppTab; label: string }> = [
   { id: "today", label: "Today" },
 ];
 
+function sortEntriesByCreatedDesc(entries: readonly ShelfEntry[]): ShelfEntry[] {
+  return [...entries].sort((left, right) => {
+    const timeDiff = Date.parse(right.createdAt) - Date.parse(left.createdAt);
+    if (Number.isFinite(timeDiff) && timeDiff !== 0) {
+      return timeDiff;
+    }
+    return left.id.localeCompare(right.id);
+  });
+}
+
 export function SillageApp({
   userEmail,
   catalog,
@@ -106,15 +116,23 @@ export function SillageApp({
     fragranceId: string,
     addedVia: "search" | "photo",
   ): Promise<{ entry: ShelfEntry | null; error: string | null }> {
-    const response = await fetch("/api/shelf", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        action: "add",
-        fragranceId,
-        addedVia,
-      }),
-    });
+    let response: Response;
+    try {
+      response = await fetch("/api/shelf", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "add",
+          fragranceId,
+          addedVia,
+        }),
+      });
+    } catch {
+      return {
+        entry: null,
+        error: "Network error. Check your connection and try again.",
+      };
+    }
 
     if (response.status === 401) {
       router.push("/login");
@@ -147,35 +165,45 @@ export function SillageApp({
     if (error || !entry) {
       return error ? error : "Could not add bottle.";
     }
-    setEntries((prev) => [entry, ...prev]);
+    setEntries((prev) => sortEntriesByCreatedDesc([entry, ...prev]));
     return null;
   }
 
   async function handleConfirmScannedBottles(
     fragranceIds: readonly string[],
-  ): Promise<{ addedCount: number; error: string | null }> {
+  ): Promise<string | null> {
     setToastError(null);
     const addedEntries: ShelfEntry[] = [];
-    let firstError: string | null = null;
+    const failedErrors: string[] = [];
 
     for (const fragranceId of fragranceIds) {
       const { entry, error } = await addSingleBottle(fragranceId, "photo");
       if (entry) {
         addedEntries.push(entry);
-      } else if (error && !firstError) {
-        firstError = error;
+      } else if (error) {
+        failedErrors.push(error);
       }
     }
 
     if (addedEntries.length > 0) {
-      setEntries((prev) => [...addedEntries.reverse(), ...prev]);
+      setEntries((prev) => sortEntriesByCreatedDesc([...addedEntries, ...prev]));
       setActiveTab("shelf");
     }
 
-    return {
-      addedCount: addedEntries.length,
-      error: addedEntries.length === 0 ? firstError : null,
-    };
+    if (failedErrors.length > 0) {
+      const message =
+        addedEntries.length > 0
+          ? `Added ${addedEntries.length} ${addedEntries.length === 1 ? "bottle" : "bottles"}, but ${failedErrors.length} could not be saved.`
+          : (failedErrors[0] ? failedErrors[0] : "Could not add selected bottles.");
+
+      if (addedEntries.length > 0) {
+        setToastError(message);
+        return null;
+      }
+      return message;
+    }
+
+    return null;
   }
 
   async function handleRemoveEntry(
@@ -183,14 +211,20 @@ export function SillageApp({
     bottleName: string,
   ): Promise<void> {
     setToastError(null);
-    const response = await fetch("/api/shelf", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        action: "remove",
-        shelfItemId: entry.id,
-      }),
-    });
+    let response: Response;
+    try {
+      response = await fetch("/api/shelf", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "remove",
+          shelfItemId: entry.id,
+        }),
+      });
+    } catch {
+      setToastError("Network error. Could not remove bottle.");
+      return;
+    }
 
     if (response.status === 401) {
       router.push("/login");
@@ -220,14 +254,20 @@ export function SillageApp({
     setUndoing(true);
     setToastError(null);
     try {
-      const response = await fetch("/api/shelf", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          action: "undo",
-          shelfItemId: undoState.shelfItemId,
-        }),
-      });
+      let response: Response;
+      try {
+        response = await fetch("/api/shelf", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            action: "undo",
+            shelfItemId: undoState.shelfItemId,
+          }),
+        });
+      } catch {
+        setToastError("Network error. Could not restore bottle.");
+        return;
+      }
 
       if (response.status === 401) {
         router.push("/login");
@@ -248,9 +288,15 @@ export function SillageApp({
       }
 
       const parsed = shelfEntryResponseSchema.safeParse(payload);
-      if (parsed.success) {
-        setEntries((prev) => [parsed.data.entry, ...prev]);
+      if (!parsed.success) {
+        setToastError("Unexpected response while restoring bottle.");
+        setUndoState(null);
+        return;
       }
+
+      setEntries((prev) =>
+        sortEntriesByCreatedDesc([parsed.data.entry, ...prev]),
+      );
       setUndoState(null);
     } finally {
       setUndoing(false);
@@ -259,11 +305,16 @@ export function SillageApp({
 
   async function handleLoadStarter(): Promise<string | null> {
     setToastError(null);
-    const response = await fetch("/api/shelf", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ action: "load_starter" }),
-    });
+    let response: Response;
+    try {
+      response = await fetch("/api/shelf", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "load_starter" }),
+      });
+    } catch {
+      return "Network error. Check your connection and try again.";
+    }
 
     if (response.status === 401) {
       router.push("/login");
