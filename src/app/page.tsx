@@ -1,10 +1,17 @@
-export default function HomePage() {
-  return (
-    <main className="mx-auto flex min-h-screen max-w-2xl flex-col justify-center px-6 py-16">
-      <p className="text-sm text-ink-muted">Sillage</p>
-      <h1 className="mt-3 font-serif text-4xl font-normal tracking-tight text-ink">
-        What to wear today, and whether a blind buy is worth it.
-      </h1>
-    </main>
-  );
+import { redirect } from "next/navigation";
+import { createSupabaseServerClient } from "@/supabase/server";
+import { SillageApp } from "./sillage-app";
+
+export default async function HomePage() {
+  const supabase = await createSupabaseServerClient();
+  const { data, error } = await supabase.auth.getClaims();
+
+  if (error || !data || !data.claims.sub) {
+    redirect("/login");
+  }
+
+  const userEmail =
+    typeof data.claims.email === "string" ? data.claims.email : null;
+
+  return <SillageApp userEmail={userEmail} />;
 }
