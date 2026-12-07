@@ -44,14 +44,6 @@
   --color-caution-bg: var(--caution-bg);
   --color-negative: var(--negative);
   --color-negative-bg: var(--negative-bg);
-  --color-family-citrus: var(--family-citrus);
-  --color-family-aquatic: var(--family-aquatic);
-  --color-family-aromatic: var(--family-aromatic);
-  --color-family-woody: var(--family-woody);
-  --color-family-amber: var(--family-amber);
-  --color-family-gourmand: var(--family-gourmand);
-  --color-family-leather: var(--family-leather);
-  --color-family-floral: var(--family-floral);
   --font-serif: var(--font-newsreader), Georgia, "Times New Roman", serif;
   --font-sans: var(--font-inter), system-ui, -apple-system, sans-serif;
 }
@@ -68,6 +60,43 @@ body {
 :is(a, button, input, select, textarea, [tabindex]):focus-visible {
   outline: 2px solid var(--ink);
   outline-offset: 2px;
+}
+
+.family-dot {
+  display: inline-block;
+  border-radius: 9999px;
+}
+
+.family-dot[data-family="citrus"] {
+  background-color: var(--family-citrus);
+}
+
+.family-dot[data-family="aquatic"] {
+  background-color: var(--family-aquatic);
+}
+
+.family-dot[data-family="aromatic"] {
+  background-color: var(--family-aromatic);
+}
+
+.family-dot[data-family="woody"] {
+  background-color: var(--family-woody);
+}
+
+.family-dot[data-family="amber"] {
+  background-color: var(--family-amber);
+}
+
+.family-dot[data-family="gourmand"] {
+  background-color: var(--family-gourmand);
+}
+
+.family-dot[data-family="leather"] {
+  background-color: var(--family-leather);
+}
+
+.family-dot[data-family="floral"] {
+  background-color: var(--family-floral);
 }
 
 @keyframes top-pick-fade {

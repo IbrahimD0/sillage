@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { computeCoverage } from "@/domain/coverage";
-import type { AddedVia, Family, Fragrance } from "@/domain/fragrance";
+import type { AddedVia, Fragrance } from "@/domain/fragrance";
 import { AddBottleModal } from "./add-bottle-modal";
 import type { ShelfEntry } from "./load-shelf";
 
@@ -28,31 +28,6 @@ function labelAddedVia(source: AddedVia): string {
     default: {
       const exhaustive: never = source;
       throw new Error(`Unhandled shelf source: ${String(exhaustive)}`);
-    }
-  }
-}
-
-function familyDotClass(family: Family): string {
-  switch (family) {
-    case "citrus":
-      return "bg-family-citrus";
-    case "aquatic":
-      return "bg-family-aquatic";
-    case "aromatic":
-      return "bg-family-aromatic";
-    case "woody":
-      return "bg-family-woody";
-    case "amber":
-      return "bg-family-amber";
-    case "gourmand":
-      return "bg-family-gourmand";
-    case "leather":
-      return "bg-family-leather";
-    case "floral":
-      return "bg-family-floral";
-    default: {
-      const exhaustive: never = family;
-      throw new Error(`Unhandled fragrance family: ${String(exhaustive)}`);
     }
   }
 }
@@ -233,7 +208,8 @@ export function ShelfView({
                       <span className="inline-flex items-center gap-1.5">
                         <span
                           aria-hidden="true"
-                          className={`inline-block h-2 w-2 rounded-full ${familyDotClass(fragrance.family)}`}
+                          data-family={fragrance.family}
+                          className="family-dot h-2 w-2"
                         />
                         <span>{fragrance.family}</span>
                       </span>

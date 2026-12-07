@@ -9,7 +9,6 @@ import { COVERAGE_MOMENTS } from "@/domain/coverage";
 import {
   NOTE_LAYERS,
   type BlindBuyVerdict,
-  type Family,
   type Fragrance,
   type NoteLayer,
 } from "@/domain/fragrance";
@@ -93,31 +92,6 @@ function notesForLayer(fragrance: Fragrance, layer: NoteLayer): string[] {
   return fragrance.notes
     .filter((note) => note.layer === layer)
     .map((note) => note.name);
-}
-
-function familyDotClass(family: Family): string {
-  switch (family) {
-    case "citrus":
-      return "bg-family-citrus";
-    case "aquatic":
-      return "bg-family-aquatic";
-    case "aromatic":
-      return "bg-family-aromatic";
-    case "woody":
-      return "bg-family-woody";
-    case "amber":
-      return "bg-family-amber";
-    case "gourmand":
-      return "bg-family-gourmand";
-    case "leather":
-      return "bg-family-leather";
-    case "floral":
-      return "bg-family-floral";
-    default: {
-      const exhaustive: never = family;
-      throw new Error(`Unhandled fragrance family: ${String(exhaustive)}`);
-    }
-  }
 }
 
 export function BlindBuyView({
@@ -259,7 +233,8 @@ export function BlindBuyView({
                             <span className="inline-flex items-center gap-1.5">
                               <span
                                 aria-hidden="true"
-                                className={`inline-block h-1.5 w-1.5 rounded-full ${familyDotClass(bottle.family)}`}
+                                data-family={bottle.family}
+                                className="family-dot h-1.5 w-1.5"
                               />
                               <span>{bottle.family}</span>
                             </span>
@@ -317,7 +292,8 @@ export function BlindBuyView({
                       <span className="inline-flex items-center gap-1.5">
                         <span
                           aria-hidden="true"
-                          className={`inline-block h-2 w-2 rounded-full ${familyDotClass(selectedBottle.family)}`}
+                          data-family={selectedBottle.family}
+                          className="family-dot h-2 w-2"
                         />
                         <span>{selectedBottle.family}</span>
                       </span>
@@ -386,7 +362,8 @@ export function BlindBuyView({
                             <span className="inline-flex items-center gap-1.5">
                               <span
                                 aria-hidden="true"
-                                className={`inline-block h-1.5 w-1.5 rounded-full ${familyDotClass(match.fragrance.family)}`}
+                                data-family={match.fragrance.family}
+                                className="family-dot h-1.5 w-1.5"
                               />
                               <span>{match.fragrance.family}</span>
                             </span>
@@ -435,7 +412,8 @@ export function BlindBuyView({
                       <span className="inline-flex items-center gap-1.5 text-ink">
                         <span
                           aria-hidden="true"
-                          className={`inline-block h-2 w-2 rounded-full ${familyDotClass(selectedBottle.family)}`}
+                          data-family={selectedBottle.family}
+                          className="family-dot h-2 w-2"
                         />
                         <span>{selectedBottle.family}</span>
                       </span>
