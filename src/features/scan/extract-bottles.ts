@@ -9,22 +9,17 @@ import {
 import { z } from "zod";
 import type { StopReason } from "@/domain/fragrance";
 
-export const SCAN_MODEL_ID = "claude-sonnet-4-6";
-export const PROMPT_VERSION = "v1";
-
+const SCAN_MODEL_ID = "claude-sonnet-4-6";
+const PROMPT_VERSION = "v1";
 const SCAN_TIMEOUT_MS = 20_000;
 
-export const proposedBottleSchema = z.object({
+const proposedBottleSchema = z.object({
   house: z.string().trim().min(1),
   name: z.string().trim().min(1).optional(),
   concentration: z.string().trim().min(1).optional(),
 });
 
 export type ProposedBottle = z.infer<typeof proposedBottleSchema>;
-
-export const extractedShelfSchema = z.object({
-  bottles: z.array(proposedBottleSchema).max(20),
-});
 
 const rawModelOutputSchema = z.object({
   bottles: z
@@ -38,7 +33,7 @@ const rawModelOutputSchema = z.object({
     .max(20),
 });
 
-export type ExtractBottlesResult =
+type ExtractBottlesResult =
   | {
       ok: true;
       bottles: ProposedBottle[];
@@ -49,6 +44,12 @@ export type ExtractBottlesResult =
     }
   | {
       ok: false;
+      kind: "unconfigured";
+      message: string;
+    }
+  | {
+      ok: false;
+      kind: "run_failed";
       model: string;
       promptVersion: string;
       latencyMs: number;
@@ -67,10 +68,17 @@ const EXTRACTION_PROMPT = [
 ].join("\n");
 
 function isTimeoutError(error: unknown): boolean {
+  if (typeof DOMException !== "undefined" && error instanceof DOMException) {
+    return error.name === "TimeoutError" || error.name === "AbortError";
+  }
   if (!(error instanceof Error)) {
     return false;
   }
-  return error.name === "TimeoutError" || error.name === "AbortError";
+  return (
+    error.name === "TimeoutError" ||
+    error.name === "AbortError" ||
+    error.name === "ResponseAborted"
+  );
 }
 
 function isSchemaFailure(error: unknown): boolean {
@@ -114,20 +122,16 @@ export async function extractBottles(
   imageBytes: Uint8Array,
   mediaType: "image/jpeg" | "image/png" | "image/webp",
 ): Promise<ExtractBottlesResult> {
-  const startedAt = Date.now();
   const apiKey = process.env.ANTHROPIC_API_KEY;
-
   if (!apiKey) {
     return {
       ok: false,
-      model: SCAN_MODEL_ID,
-      promptVersion: PROMPT_VERSION,
-      latencyMs: Date.now() - startedAt,
-      stopReason: "error",
+      kind: "unconfigured",
       message: "Photo scanning is not configured on this server.",
     };
   }
 
+  const startedAt = Date.now();
   const anthropic = createAnthropic({ apiKey });
 
   try {
@@ -150,34 +154,10 @@ export async function extractBottles(
       ],
     });
 
-    const parsedRaw = rawModelOutputSchema.safeParse(result.output);
-    if (!parsedRaw.success) {
-      return {
-        ok: false,
-        model: SCAN_MODEL_ID,
-        promptVersion: PROMPT_VERSION,
-        latencyMs: Date.now() - startedAt,
-        stopReason: "schema_error",
-        message: "The photo scan returned an unreadable structure.",
-      };
-    }
-
-    const bottles = sanitizeProposals(parsedRaw.data);
-    const validatedShelf = extractedShelfSchema.safeParse({ bottles });
-    if (!validatedShelf.success) {
-      return {
-        ok: false,
-        model: SCAN_MODEL_ID,
-        promptVersion: PROMPT_VERSION,
-        latencyMs: Date.now() - startedAt,
-        stopReason: "schema_error",
-        message: "The photo scan returned invalid bottle fields.",
-      };
-    }
-
+    const bottles = sanitizeProposals(result.output);
     return {
       ok: true,
-      bottles: validatedShelf.data.bottles,
+      bottles,
       model: SCAN_MODEL_ID,
       promptVersion: PROMPT_VERSION,
       latencyMs: Date.now() - startedAt,
@@ -189,6 +169,7 @@ export async function extractBottles(
     if (isTimeoutError(error)) {
       return {
         ok: false,
+        kind: "run_failed",
         model: SCAN_MODEL_ID,
         promptVersion: PROMPT_VERSION,
         latencyMs,
@@ -201,6 +182,7 @@ export async function extractBottles(
     if (isSchemaFailure(error)) {
       return {
         ok: false,
+        kind: "run_failed",
         model: SCAN_MODEL_ID,
         promptVersion: PROMPT_VERSION,
         latencyMs,
@@ -212,6 +194,7 @@ export async function extractBottles(
 
     return {
       ok: false,
+      kind: "run_failed",
       model: SCAN_MODEL_ID,
       promptVersion: PROMPT_VERSION,
       latencyMs,

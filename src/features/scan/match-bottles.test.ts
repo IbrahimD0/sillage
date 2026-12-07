@@ -86,7 +86,20 @@ const CATALOG: readonly Fragrance[] = [
     "woody",
   ),
   makeCatalogItem("dior-sauvage-edp", "Dior", "Sauvage", "edp", "aromatic"),
-  makeCatalogItem("burberry-mr-burberry", "Burberry", "Mr. Burberry", "edp", "woody"),
+  makeCatalogItem(
+    "burberry-mr-burberry",
+    "Burberry",
+    "Mr. Burberry",
+    "edp",
+    "woody",
+  ),
+  makeCatalogItem(
+    "versace-pour-homme",
+    "Versace",
+    "Pour Homme",
+    "edt",
+    "citrus",
+  ),
 ];
 
 // Recorded claude-sonnet-4-6 outputs on the three bundled sample photos
@@ -208,6 +221,29 @@ describe("matchBottles", () => {
 
     expect(results).toHaveLength(1);
     expect(results[0]?.status).toBe("unmatched");
+  });
+
+  it("does not auto-match an identical name from a different house", () => {
+    const results = matchBottles(
+      [{ house: "Bvlgari", name: "Pour Homme" }],
+      CATALOG,
+    );
+
+    expect(results).toHaveLength(1);
+    expect(results[0]?.status).toBe("ambiguous");
+  });
+
+  it("matches Hawas Ice when For Him appears inside the label name", () => {
+    const results = matchBottles(
+      [{ house: "RASASI", name: "HAWAS For Him Ice" }],
+      CATALOG,
+    );
+
+    expect(results).toHaveLength(1);
+    expect(results[0]?.status).toBe("matched");
+    if (results[0]?.status === "matched") {
+      expect(results[0].fragrance.slug).toBe("rasasi-hawas-ice");
+    }
   });
 
   it("collapses a bottle and its box into a single result", () => {

@@ -14,10 +14,7 @@ type ScanModalProps = {
   open: boolean;
   ownedIds: ReadonlySet<string>;
   onClose: () => void;
-  onConfirmBottles: (fragranceIds: readonly string[]) => Promise<{
-    addedCount: number;
-    error: string | null;
-  }>;
+  onConfirmBottles: (fragranceIds: readonly string[]) => Promise<string | null>;
   onFallbackToSearch: () => void;
 };
 
@@ -186,14 +183,21 @@ export function ScanModal({
     }
 
     function handleKeyDown(event: KeyboardEvent) {
-      if (event.key === "Escape") {
+      if (event.key === "Escape" && !scanning && !saving) {
+        setMatches(null);
+        setSummary(null);
+        setErrorMessage(null);
+        setSaveError(null);
+        setCheckedMatchedIds(new Set());
+        setAmbiguousChoices({});
+        setActiveLabel(null);
         onClose();
       }
     }
 
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [open, onClose]);
+  }, [open, scanning, saving, onClose]);
 
   if (!open) {
     return null;
@@ -343,9 +347,9 @@ export function ScanModal({
     setSaveError(null);
     setSaving(true);
     try {
-      const result = await onConfirmBottles(ids);
-      if (result.error) {
-        setSaveError(result.error);
+      const error = await onConfirmBottles(ids);
+      if (error) {
+        setSaveError(error);
         return;
       }
       resetScanState();
@@ -467,6 +471,7 @@ export function ScanModal({
       aria-labelledby="scan-modal-title"
       onClick={(event) => {
         if (event.target === event.currentTarget && !scanning && !saving) {
+          resetScanState();
           onClose();
         }
       }}
@@ -512,11 +517,11 @@ export function ScanModal({
                     onClick={() => handleSampleSelect(sample)}
                     className="group flex cursor-pointer flex-col border border-hairline bg-bg text-left transition-colors hover:border-ink"
                   >
-                    <div className="aspect-[4/3] w-full overflow-hidden border-b border-hairline bg-surface-subtle">
+                    <div className="h-32 w-full shrink-0 overflow-hidden border-b border-hairline bg-surface-subtle">
                       <img
                         src={sample.src}
                         alt={sample.title}
-                        className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.02]"
+                        className="block h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.02]"
                       />
                     </div>
                     <div className="p-3">

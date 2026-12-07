@@ -1,10 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
-import {
-  extractBottles,
-  type ExtractBottlesResult,
-} from "@/features/scan/extract-bottles";
+import { extractBottles } from "@/features/scan/extract-bottles";
 import { matchBottles, type BottleMatch } from "@/features/scan/match-bottles";
 import { loadCatalog } from "@/supabase/load-catalog";
 import { createSupabaseServerClient } from "@/supabase/server";
@@ -12,12 +9,19 @@ import { createSupabaseServerClient } from "@/supabase/server";
 const DAILY_SCAN_LIMIT = 5;
 const QUOTA_WINDOW_MS = 24 * 60 * 60 * 1000;
 const MAX_BASE64_LENGTH = 5_500_000;
+const BASE64_PATTERN = /^[A-Za-z0-9+/]+={0,2}$/;
 
 const scanRequestSchema = z.object({
-  imageBase64: z.string().min(1, "Select or upload a photo first.").max(
-    MAX_BASE64_LENGTH,
-    "Photo is too large. Resize and try again.",
-  ),
+  imageBase64: z
+    .string()
+    .min(1, "Select or upload a photo first.")
+    .max(MAX_BASE64_LENGTH, "Photo is too large. Resize and try again.")
+    .refine(
+      (value) =>
+        BASE64_PATTERN.test(value) &&
+        Buffer.from(value, "base64").byteLength > 0,
+      "Photo payload must be valid non-empty base64 image data.",
+    ),
   mediaType: z.enum(["image/jpeg", "image/png", "image/webp"]),
 });
 
@@ -41,7 +45,6 @@ type ScanWorkflowResult =
   | {
       status: "failed";
       httpStatus: number;
-      stopReason: Exclude<ExtractBottlesResult["stopReason"], "completed">;
       message: string;
     };
 
@@ -85,6 +88,23 @@ function buildSummary(matches: readonly BottleMatch[]): string {
   return `Read ${matches.length} ${matches.length === 1 ? "bottle" : "bottles"}: ${parts.join(", ")}.`;
 }
 
+function httpStatusForStopReason(
+  stopReason: "timeout" | "schema_error" | "error",
+): number {
+  switch (stopReason) {
+    case "timeout":
+      return 504;
+    case "schema_error":
+      return 502;
+    case "error":
+      return 502;
+    default: {
+      const exhaustive: never = stopReason;
+      throw new Error(`Unhandled stop reason: ${String(exhaustive)}`);
+    }
+  }
+}
+
 async function runScanWorkflow(
   supabase: SupabaseClient,
   userId: string,
@@ -96,23 +116,31 @@ async function runScanWorkflow(
     .select("created_at")
     .eq("user_id", userId)
     .gte("created_at", windowStart)
-    .order("created_at", { ascending: true })
+    .order("created_at", { ascending: false })
     .limit(DAILY_SCAN_LIMIT);
 
   if (quotaError) {
     return {
       status: "failed",
       httpStatus: 500,
-      stopReason: "error",
       message: "Could not verify your scan quota right now.",
     };
   }
 
   const parsedQuota = quotaRowSchema.safeParse(recentRuns);
-  if (parsedQuota.success && parsedQuota.data.length >= DAILY_SCAN_LIMIT) {
-    const oldest = parsedQuota.data[0];
-    const oldestMs = oldest ? Date.parse(oldest.created_at) : Date.now();
-    const resetAt = new Date(oldestMs + QUOTA_WINDOW_MS).toISOString();
+  if (!parsedQuota.success) {
+    return {
+      status: "failed",
+      httpStatus: 500,
+      message: "Could not read your scan quota right now.",
+    };
+  }
+
+  if (parsedQuota.data.length >= DAILY_SCAN_LIMIT) {
+    const boundaryRun = parsedQuota.data[DAILY_SCAN_LIMIT - 1];
+    const parsedTime = boundaryRun ? Date.parse(boundaryRun.created_at) : NaN;
+    const baseMs = Number.isFinite(parsedTime) ? parsedTime : Date.now();
+    const resetAt = new Date(baseMs + QUOTA_WINDOW_MS).toISOString();
     return {
       status: "quota_exceeded",
       resetAt,
@@ -126,38 +154,54 @@ async function runScanWorkflow(
   const extracted = await extractBottles(imageBytes, input.mediaType);
 
   if (!extracted.ok) {
-    await supabase.from("scan_runs").insert({
-      user_id: userId,
-      model: extracted.model,
-      prompt_version: extracted.promptVersion,
-      latency_ms: extracted.latencyMs,
-      proposed_count: null,
-      matched_count: null,
-      stop_reason: extracted.stopReason,
-    });
+    switch (extracted.kind) {
+      case "unconfigured":
+        return {
+          status: "failed",
+          httpStatus: 503,
+          message: extracted.message,
+        };
+      case "run_failed": {
+        await supabase.from("scan_runs").insert({
+          user_id: userId,
+          model: extracted.model,
+          prompt_version: extracted.promptVersion,
+          latency_ms: extracted.latencyMs,
+          proposed_count: null,
+          matched_count: null,
+          stop_reason: extracted.stopReason,
+        });
 
-    const httpStatus =
-      extracted.stopReason === "timeout"
-        ? 504
-        : extracted.stopReason === "schema_error"
-          ? 502
-          : 502;
+        return {
+          status: "failed",
+          httpStatus: httpStatusForStopReason(extracted.stopReason),
+          message: extracted.message,
+        };
+      }
+      default: {
+        const exhaustive: never = extracted;
+        throw new Error(`Unhandled extraction failure: ${String(exhaustive)}`);
+      }
+    }
+  }
 
+  let catalog;
+  try {
+    catalog = await loadCatalog(supabase);
+  } catch {
     return {
       status: "failed",
-      httpStatus,
-      stopReason: extracted.stopReason,
-      message: extracted.message,
+      httpStatus: 500,
+      message: "Could not load the catalog to match scanned bottles.",
     };
   }
 
-  const catalog = await loadCatalog(supabase);
   const matches = matchBottles(extracted.bottles, catalog);
   const matchedCount = matches.filter(
     (item) => item.status === "matched",
   ).length;
 
-  await supabase.from("scan_runs").insert({
+  const { error: logError } = await supabase.from("scan_runs").insert({
     user_id: userId,
     model: extracted.model,
     prompt_version: extracted.promptVersion,
@@ -166,6 +210,14 @@ async function runScanWorkflow(
     matched_count: matchedCount,
     stop_reason: "completed",
   });
+
+  if (logError) {
+    return {
+      status: "failed",
+      httpStatus: 500,
+      message: "Could not record scan run.",
+    };
+  }
 
   return {
     status: "ok",
@@ -226,7 +278,7 @@ export async function POST(request: NextRequest) {
       );
     case "failed":
       return NextResponse.json(
-        { error: result.message, stopReason: result.stopReason },
+        { error: result.message },
         { status: result.httpStatus },
       );
     default: {

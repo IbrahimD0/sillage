@@ -47,7 +47,7 @@ const CONCENTRATION_PHRASES: ReadonlyArray<{
 const TRAILING_CONCENTRATION_REGEX =
   /\s+(?:extrait de parfum|eau de parfum|eau de toilette|eau de cologne|extrait|parfum|edp|edt|edc)(?:\s+spray)?$/;
 
-export function normalizeText(value: string): string {
+function normalizeText(value: string): string {
   return value
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "")
@@ -114,6 +114,13 @@ function normalizeNameForCompare(
   return withoutTrailing ? withoutTrailing : normalized;
 }
 
+function stripForHim(value: string): string {
+  return value
+    .replace(/\bfor him\b/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
 function hasWholeWordSubphrase(haystack: string, needle: string): boolean {
   if (!haystack || !needle) {
     return false;
@@ -146,7 +153,7 @@ function isWholeWordPrefix(shorter: string, longer: string): boolean {
   return longer.startsWith(`${shorter} `);
 }
 
-export function formatProposalLabel(proposal: ProposedBottle): string {
+function formatProposalLabel(proposal: ProposedBottle): string {
   const parts = [proposal.house];
   if (proposal.name) {
     parts.push(proposal.name);
@@ -162,18 +169,22 @@ function narrowExactMatches(
   proposal: ProposedBottle,
   proposedConcentration: Concentration | null,
   rawLabel: string,
+  requireHouseConfirmation: boolean,
 ): BottleMatch {
-  if (exactMatches.length === 1) {
-    const onlyMatch = exactMatches[0];
-    if (onlyMatch) {
-      return { status: "matched", proposal, fragrance: onlyMatch };
-    }
-  }
-
   const sameHouse = exactMatches.filter((bottle) =>
     housesMatch(proposal.house, bottle.house),
   );
-  const narrowed = sameHouse.length > 0 ? sameHouse : [...exactMatches];
+
+  if (requireHouseConfirmation && sameHouse.length === 0) {
+    return {
+      status: "ambiguous",
+      proposal,
+      candidates: [...exactMatches],
+      rawLabel,
+    };
+  }
+
+  let narrowed = sameHouse.length > 0 ? sameHouse : [...exactMatches];
 
   if (narrowed.length === 1) {
     const onlyMatch = narrowed[0];
@@ -192,6 +203,9 @@ function narrowExactMatches(
         return { status: "matched", proposal, fragrance: onlyMatch };
       }
     }
+    if (byConcentration.length > 1) {
+      narrowed = byConcentration;
+    }
   }
 
   return {
@@ -202,36 +216,49 @@ function narrowExactMatches(
   };
 }
 
-function buildExactNameCandidates(proposal: ProposedBottle): string[] {
-  const candidates: string[] = [];
+type NameCandidate = {
+  normalized: string;
+  requireHouseConfirmation: boolean;
+};
+
+function buildExactNameCandidates(proposal: ProposedBottle): NameCandidate[] {
+  const candidates: NameCandidate[] = [];
+  const seen = new Set<string>();
+
+  function pushCandidate(
+    value: string,
+    requireHouseConfirmation: boolean,
+  ): void {
+    const trimmed = value.trim();
+    if (!trimmed || seen.has(trimmed)) {
+      return;
+    }
+    seen.add(trimmed);
+    candidates.push({ normalized: trimmed, requireHouseConfirmation });
+  }
 
   if (proposal.name) {
-    candidates.push(normalizeNameForCompare(proposal.name, proposal.house));
+    const nameOnly = normalizeNameForCompare(proposal.name, proposal.house);
+    pushCandidate(nameOnly, true);
+    pushCandidate(stripForHim(nameOnly), true);
 
     if (proposal.concentration) {
-      candidates.push(
-        normalizeNameForCompare(
-          `${proposal.name} ${proposal.concentration}`,
-          proposal.house,
-        ),
+      const withConcentration = normalizeNameForCompare(
+        `${proposal.name} ${proposal.concentration}`,
+        proposal.house,
       );
+      pushCandidate(withConcentration, true);
+      pushCandidate(stripForHim(withConcentration), true);
     }
 
     const combinedHouseName = normalizeNameForCompare(
       `${proposal.house} ${proposal.name}`,
     );
-    candidates.push(combinedHouseName);
-
-    const withoutForHim = combinedHouseName
-      .replace(/\bfor him\b/g, " ")
-      .replace(/\s+/g, " ")
-      .trim();
-    if (withoutForHim && withoutForHim !== combinedHouseName) {
-      candidates.push(withoutForHim);
-    }
+    pushCandidate(combinedHouseName, false);
+    pushCandidate(stripForHim(combinedHouseName), false);
   }
 
-  return [...new Set(candidates.filter((value) => value.length > 0))];
+  return candidates;
 }
 
 function resolveSingleProposal(
@@ -263,6 +290,7 @@ function resolveSingleProposal(
         proposal,
         normalizeConcentration(proposal.concentration),
         rawLabel,
+        false,
       );
     }
 
@@ -272,9 +300,9 @@ function resolveSingleProposal(
   const proposedConcentration = normalizeConcentration(proposal.concentration);
   const nameCandidates = buildExactNameCandidates(proposal);
 
-  for (const candidateName of nameCandidates) {
+  for (const candidate of nameCandidates) {
     const exactMatches = catalog.filter(
-      (bottle) => normalizeNameForCompare(bottle.name) === candidateName,
+      (bottle) => normalizeNameForCompare(bottle.name) === candidate.normalized,
     );
     if (exactMatches.length > 0) {
       return narrowExactMatches(
@@ -282,6 +310,7 @@ function resolveSingleProposal(
         proposal,
         proposedConcentration,
         rawLabel,
+        candidate.requireHouseConfirmation,
       );
     }
   }
