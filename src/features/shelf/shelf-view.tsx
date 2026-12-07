@@ -9,10 +9,12 @@ import type { ShelfEntry } from "./load-shelf";
 type ShelfViewProps = {
   catalog: readonly Fragrance[];
   entries: readonly ShelfEntry[];
+  addModalOpen: boolean;
+  onAddModalOpenChange: (open: boolean) => void;
   onAddBottle: (fragranceId: string) => Promise<string | null>;
   onRemoveEntry: (entry: ShelfEntry, bottleName: string) => Promise<void>;
   onLoadStarter: () => Promise<string | null>;
-  onOpenScan?: () => void;
+  onOpenScan: () => void;
 };
 
 function labelAddedVia(source: AddedVia): string {
@@ -33,12 +35,13 @@ function labelAddedVia(source: AddedVia): string {
 export function ShelfView({
   catalog,
   entries,
+  addModalOpen,
+  onAddModalOpenChange,
   onAddBottle,
   onRemoveEntry,
   onLoadStarter,
   onOpenScan,
 }: ShelfViewProps) {
-  const [addModalOpen, setAddModalOpen] = useState(false);
   const [loadingStarter, setLoadingStarter] = useState(false);
   const [removingId, setRemovingId] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
@@ -126,20 +129,18 @@ export function ShelfView({
             </button>
             <button
               type="button"
-              onClick={() => setAddModalOpen(true)}
+              onClick={() => onAddModalOpenChange(true)}
               className="cursor-pointer border border-hairline-strong bg-surface px-5 py-2.5 text-sm text-ink transition-colors hover:border-ink"
             >
               Search the catalog
             </button>
-            {onOpenScan ? (
-              <button
-                type="button"
-                onClick={onOpenScan}
-                className="cursor-pointer border border-hairline-strong bg-surface px-5 py-2.5 text-sm text-ink transition-colors hover:border-ink"
-              >
-                Scan a sample photo
-              </button>
-            ) : null}
+            <button
+              type="button"
+              onClick={onOpenScan}
+              className="cursor-pointer border border-hairline-strong bg-surface px-5 py-2.5 text-sm text-ink transition-colors hover:border-ink"
+            >
+              Scan a sample photo
+            </button>
           </div>
         </div>
       ) : (
@@ -161,20 +162,18 @@ export function ShelfView({
             <div className="flex flex-wrap gap-3">
               <button
                 type="button"
-                onClick={() => setAddModalOpen(true)}
+                onClick={() => onAddModalOpenChange(true)}
                 className="cursor-pointer bg-accent px-4 py-2 text-sm text-surface transition-colors hover:bg-accent-hover"
               >
                 Add bottle
               </button>
-              {onOpenScan ? (
-                <button
-                  type="button"
-                  onClick={onOpenScan}
-                  className="cursor-pointer border border-hairline-strong bg-surface px-4 py-2 text-sm text-ink transition-colors hover:border-ink"
-                >
-                  Scan shelf
-                </button>
-              ) : null}
+              <button
+                type="button"
+                onClick={onOpenScan}
+                className="cursor-pointer border border-hairline-strong bg-surface px-4 py-2 text-sm text-ink transition-colors hover:border-ink"
+              >
+                Scan shelf
+              </button>
             </div>
           </div>
 
@@ -225,7 +224,7 @@ export function ShelfView({
         open={addModalOpen}
         catalog={catalog}
         ownedIds={ownedIds}
-        onClose={() => setAddModalOpen(false)}
+        onClose={() => onAddModalOpenChange(false)}
         onAddBottle={onAddBottle}
       />
     </section>

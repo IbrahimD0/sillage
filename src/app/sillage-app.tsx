@@ -5,6 +5,7 @@ import { useMemo, useState } from "react";
 import { z } from "zod";
 import { ADDED_VIA_SOURCES, type Fragrance } from "@/domain/fragrance";
 import { BlindBuyView } from "@/features/blind-buy/blind-buy-view";
+import { ScanModal } from "@/features/scan/scan-modal";
 import type { ShelfEntry } from "@/features/shelf/load-shelf";
 import { ShelfView } from "@/features/shelf/shelf-view";
 import { createSupabaseBrowserClient } from "@/supabase/client";
@@ -59,10 +60,17 @@ export function SillageApp({
   const router = useRouter();
   const [activeTab, setActiveTab] = useState<AppTab>("shelf");
   const [entries, setEntries] = useState<ShelfEntry[]>([...initialShelf]);
+  const [addModalOpen, setAddModalOpen] = useState(false);
+  const [scanModalOpen, setScanModalOpen] = useState(false);
   const [undoState, setUndoState] = useState<UndoState | null>(null);
   const [toastError, setToastError] = useState<string | null>(null);
   const [undoing, setUndoing] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
+
+  const ownedIds = useMemo(
+    () => new Set(entries.map((entry) => entry.fragranceId)),
+    [entries],
+  );
 
   const shelfFragrances = useMemo(() => {
     const byId = new Map<string, Fragrance>();
@@ -92,39 +100,80 @@ export function SillageApp({
     }
   }
 
-  async function handleAddBottle(fragranceId: string): Promise<string | null> {
-    setToastError(null);
+  async function addSingleBottle(
+    fragranceId: string,
+    addedVia: "search" | "photo",
+  ): Promise<{ entry: ShelfEntry | null; error: string | null }> {
     const response = await fetch("/api/shelf", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         action: "add",
         fragranceId,
-        addedVia: "search",
+        addedVia,
       }),
     });
 
     if (response.status === 401) {
       router.push("/login");
-      return "Session expired. Please sign in again.";
+      return { entry: null, error: "Session expired. Please sign in again." };
     }
 
     const payload: unknown = await response.json().catch(() => null);
 
     if (!response.ok) {
       const parsedError = errorResponseSchema.safeParse(payload);
-      return parsedError.success
-        ? parsedError.data.error
-        : "Could not add bottle.";
+      return {
+        entry: null,
+        error: parsedError.success
+          ? parsedError.data.error
+          : "Could not add bottle.",
+      };
     }
 
     const parsed = shelfEntryResponseSchema.safeParse(payload);
     if (!parsed.success) {
-      return "Unexpected server response.";
+      return { entry: null, error: "Unexpected server response." };
     }
 
-    setEntries((prev) => [parsed.data.entry, ...prev]);
+    return { entry: parsed.data.entry, error: null };
+  }
+
+  async function handleAddBottle(fragranceId: string): Promise<string | null> {
+    setToastError(null);
+    const { entry, error } = await addSingleBottle(fragranceId, "search");
+    if (error || !entry) {
+      return error ? error : "Could not add bottle.";
+    }
+    setEntries((prev) => [entry, ...prev]);
     return null;
+  }
+
+  async function handleConfirmScannedBottles(
+    fragranceIds: readonly string[],
+  ): Promise<{ addedCount: number; error: string | null }> {
+    setToastError(null);
+    const addedEntries: ShelfEntry[] = [];
+    let firstError: string | null = null;
+
+    for (const fragranceId of fragranceIds) {
+      const { entry, error } = await addSingleBottle(fragranceId, "photo");
+      if (entry) {
+        addedEntries.push(entry);
+      } else if (error && !firstError) {
+        firstError = error;
+      }
+    }
+
+    if (addedEntries.length > 0) {
+      setEntries((prev) => [...addedEntries.reverse(), ...prev]);
+      setActiveTab("shelf");
+    }
+
+    return {
+      addedCount: addedEntries.length,
+      error: addedEntries.length === 0 ? firstError : null,
+    };
   }
 
   async function handleRemoveEntry(
@@ -244,9 +293,12 @@ export function SillageApp({
           <ShelfView
             catalog={catalog}
             entries={entries}
+            addModalOpen={addModalOpen}
+            onAddModalOpenChange={setAddModalOpen}
             onAddBottle={handleAddBottle}
             onRemoveEntry={handleRemoveEntry}
             onLoadStarter={handleLoadStarter}
+            onOpenScan={() => setScanModalOpen(true)}
           />
         );
       case "blind-buy":
@@ -332,6 +384,17 @@ export function SillageApp({
 
         {renderActiveTab()}
       </main>
+
+      <ScanModal
+        open={scanModalOpen}
+        ownedIds={ownedIds}
+        onClose={() => setScanModalOpen(false)}
+        onConfirmBottles={handleConfirmScannedBottles}
+        onFallbackToSearch={() => {
+          setActiveTab("shelf");
+          setAddModalOpen(true);
+        }}
+      />
 
       {undoState ? (
         <div
