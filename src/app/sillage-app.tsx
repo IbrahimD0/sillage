@@ -8,9 +8,10 @@ import { BlindBuyView } from "@/features/blind-buy/blind-buy-view";
 import { ScanModal } from "@/features/scan/scan-modal";
 import type { ShelfEntry } from "@/features/shelf/load-shelf";
 import { ShelfView } from "@/features/shelf/shelf-view";
+import { TodayView } from "@/features/today/today-view";
 import { createSupabaseBrowserClient } from "@/supabase/client";
 
-type AppTab = "shelf" | "blind-buy";
+type AppTab = "shelf" | "blind-buy" | "today";
 
 type SillageAppProps = {
   userEmail: string | null;
@@ -50,6 +51,7 @@ const errorResponseSchema = z.object({
 const TABS: ReadonlyArray<{ id: AppTab; label: string }> = [
   { id: "shelf", label: "Shelf" },
   { id: "blind-buy", label: "Blind Buy" },
+  { id: "today", label: "Today" },
 ];
 
 export function SillageApp({
@@ -307,6 +309,13 @@ export function SillageApp({
             catalog={catalog}
             shelf={shelfFragrances}
             onAddBottle={handleAddBottle}
+          />
+        );
+      case "today":
+        return (
+          <TodayView
+            shelf={shelfFragrances}
+            onGoToShelf={() => setActiveTab("shelf")}
           />
         );
       default: {
