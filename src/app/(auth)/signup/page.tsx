@@ -94,7 +94,7 @@ export default function SignupPage() {
             required
             value={email}
             onChange={(event) => setEmail(event.target.value)}
-            className="mt-1.5 w-full border border-hairline bg-surface px-3.5 py-2.5 text-sm text-ink outline-none transition-colors focus:border-ink"
+            className="mt-1.5 w-full border border-hairline bg-surface px-3.5 py-2.5 text-sm text-ink transition-colors focus:border-ink"
             placeholder="you@example.com"
           />
         </div>
@@ -114,7 +114,7 @@ export default function SignupPage() {
             required
             value={password}
             onChange={(event) => setPassword(event.target.value)}
-            className="mt-1.5 w-full border border-hairline bg-surface px-3.5 py-2.5 text-sm text-ink outline-none transition-colors focus:border-ink"
+            className="mt-1.5 w-full border border-hairline bg-surface px-3.5 py-2.5 text-sm text-ink transition-colors focus:border-ink"
             placeholder="At least 6 characters"
           />
         </div>

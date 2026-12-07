@@ -423,7 +423,7 @@ export function ScanModal({
                 onChange={(event) =>
                   selectAmbiguousCandidate(index, event.target.value)
                 }
-                className="border border-hairline-strong bg-surface px-3 py-1.5 text-sm text-ink outline-none focus:border-ink"
+                className="border border-hairline-strong bg-surface px-3 py-1.5 text-sm text-ink focus:border-ink"
               >
                 <option value="">Skip</option>
                 {item.candidates.map((candidate: Fragrance) => {
@@ -547,7 +547,7 @@ export function ScanModal({
                       read as text but cannot be added yet.
                     </p>
                   </div>
-                  <label className="shrink-0 cursor-pointer border border-hairline-strong bg-surface px-4 py-2 text-center text-sm text-ink transition-colors hover:border-ink">
+                  <label className="shrink-0 cursor-pointer border border-hairline-strong bg-surface px-4 py-2 text-center text-sm text-ink transition-colors hover:border-ink focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-ink">
                     Choose photo
                     <input
                       type="file"

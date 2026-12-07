@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { computeCoverage } from "@/domain/coverage";
-import type { AddedVia, Fragrance } from "@/domain/fragrance";
+import type { AddedVia, Family, Fragrance } from "@/domain/fragrance";
 import { AddBottleModal } from "./add-bottle-modal";
 import type { ShelfEntry } from "./load-shelf";
 
@@ -28,6 +28,31 @@ function labelAddedVia(source: AddedVia): string {
     default: {
       const exhaustive: never = source;
       throw new Error(`Unhandled shelf source: ${String(exhaustive)}`);
+    }
+  }
+}
+
+function familyDotClass(family: Family): string {
+  switch (family) {
+    case "citrus":
+      return "bg-family-citrus";
+    case "aquatic":
+      return "bg-family-aquatic";
+    case "aromatic":
+      return "bg-family-aromatic";
+    case "woody":
+      return "bg-family-woody";
+    case "amber":
+      return "bg-family-amber";
+    case "gourmand":
+      return "bg-family-gourmand";
+    case "leather":
+      return "bg-family-leather";
+    case "floral":
+      return "bg-family-floral";
+    default: {
+      const exhaustive: never = family;
+      throw new Error(`Unhandled fragrance family: ${String(exhaustive)}`);
     }
   }
 }
@@ -157,7 +182,7 @@ export function ShelfView({
               >
                 Shelf
               </h1>
-              <p className="mt-1.5 text-sm text-ink-secondary">
+              <p className="mt-1.5 tabular-nums text-sm text-ink-secondary">
                 {resolvedShelf.length}{" "}
                 {resolvedShelf.length === 1 ? "bottle" : "bottles"} · Covers{" "}
                 {coverage.filledCount} of {coverage.totalMoments} moments
@@ -202,8 +227,17 @@ export function ShelfView({
                         {fragrance.concentration}
                       </span>
                     </p>
-                    <p className="mt-1 text-sm text-ink-secondary">
-                      {fragrance.house} · {fragrance.family} ·{" "}
+                    <p className="mt-1 flex flex-wrap items-center gap-x-1.5 text-sm text-ink-secondary">
+                      <span>{fragrance.house}</span>
+                      <span aria-hidden="true">·</span>
+                      <span className="inline-flex items-center gap-1.5">
+                        <span
+                          aria-hidden="true"
+                          className={`inline-block h-2 w-2 rounded-full ${familyDotClass(fragrance.family)}`}
+                        />
+                        <span>{fragrance.family}</span>
+                      </span>
+                      <span aria-hidden="true">·</span>
                       <span className="text-ink-muted">
                         {labelAddedVia(entry.addedVia)}
                       </span>

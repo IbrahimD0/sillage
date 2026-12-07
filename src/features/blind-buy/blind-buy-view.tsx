@@ -9,6 +9,7 @@ import { COVERAGE_MOMENTS } from "@/domain/coverage";
 import {
   NOTE_LAYERS,
   type BlindBuyVerdict,
+  type Family,
   type Fragrance,
   type NoteLayer,
 } from "@/domain/fragrance";
@@ -92,6 +93,31 @@ function notesForLayer(fragrance: Fragrance, layer: NoteLayer): string[] {
   return fragrance.notes
     .filter((note) => note.layer === layer)
     .map((note) => note.name);
+}
+
+function familyDotClass(family: Family): string {
+  switch (family) {
+    case "citrus":
+      return "bg-family-citrus";
+    case "aquatic":
+      return "bg-family-aquatic";
+    case "aromatic":
+      return "bg-family-aromatic";
+    case "woody":
+      return "bg-family-woody";
+    case "amber":
+      return "bg-family-amber";
+    case "gourmand":
+      return "bg-family-gourmand";
+    case "leather":
+      return "bg-family-leather";
+    case "floral":
+      return "bg-family-floral";
+    default: {
+      const exhaustive: never = family;
+      throw new Error(`Unhandled fragrance family: ${String(exhaustive)}`);
+    }
+  }
 }
 
 export function BlindBuyView({
@@ -192,7 +218,7 @@ export function BlindBuyView({
             value={query}
             onChange={(event) => setQuery(event.target.value)}
             placeholder="Search catalog by name, house, or note..."
-            className="w-full border border-hairline bg-surface px-3.5 py-2.5 text-sm text-ink outline-none transition-colors focus:border-ink"
+            className="w-full border border-hairline bg-surface px-3.5 py-2.5 text-sm text-ink transition-colors focus:border-ink"
           />
 
           <div className="mt-4 max-h-[30rem] overflow-y-auto border-t border-hairline">
@@ -227,8 +253,16 @@ export function BlindBuyView({
                               {bottle.concentration}
                             </span>
                           </p>
-                          <p className="text-xs text-ink-secondary">
-                            {bottle.house} · {bottle.family}
+                          <p className="flex flex-wrap items-center gap-x-1.5 text-xs text-ink-secondary">
+                            <span>{bottle.house}</span>
+                            <span aria-hidden="true">·</span>
+                            <span className="inline-flex items-center gap-1.5">
+                              <span
+                                aria-hidden="true"
+                                className={`inline-block h-1.5 w-1.5 rounded-full ${familyDotClass(bottle.family)}`}
+                              />
+                              <span>{bottle.family}</span>
+                            </span>
                           </p>
                         </div>
                         {isOwned ? (
@@ -263,7 +297,7 @@ export function BlindBuyView({
                 <p className="font-serif text-3xl font-normal tracking-tight">
                   {verdictDisplay.label}
                 </p>
-                <p className="mt-2 text-sm leading-relaxed opacity-90">
+                <p className="mt-2 tabular-nums text-sm leading-relaxed opacity-90">
                   {verdictDisplay.summary}
                 </p>
               </div>
@@ -277,9 +311,21 @@ export function BlindBuyView({
                         {selectedBottle.concentration}
                       </span>
                     </h2>
-                    <p className="mt-1 text-sm text-ink-secondary">
-                      {selectedBottle.house} · {selectedBottle.family} · Ideal{" "}
-                      {selectedBottle.tempLowF}–{selectedBottle.tempHighF}°F
+                    <p className="mt-1 flex flex-wrap items-center gap-x-1.5 tabular-nums text-sm text-ink-secondary">
+                      <span>{selectedBottle.house}</span>
+                      <span aria-hidden="true">·</span>
+                      <span className="inline-flex items-center gap-1.5">
+                        <span
+                          aria-hidden="true"
+                          className={`inline-block h-2 w-2 rounded-full ${familyDotClass(selectedBottle.family)}`}
+                        />
+                        <span>{selectedBottle.family}</span>
+                      </span>
+                      <span aria-hidden="true">·</span>
+                      <span>
+                        Ideal {selectedBottle.tempLowF}–
+                        {selectedBottle.tempHighF}°F
+                      </span>
                     </p>
                   </div>
                   {evaluation.verdict !== "already_owned" ? (
@@ -334,8 +380,16 @@ export function BlindBuyView({
                           <p className="font-serif text-lg text-ink">
                             {match.fragrance.name}
                           </p>
-                          <p className="text-xs text-ink-secondary">
-                            {match.fragrance.house} · {match.fragrance.family}
+                          <p className="flex flex-wrap items-center gap-x-1.5 text-xs text-ink-secondary">
+                            <span>{match.fragrance.house}</span>
+                            <span aria-hidden="true">·</span>
+                            <span className="inline-flex items-center gap-1.5">
+                              <span
+                                aria-hidden="true"
+                                className={`inline-block h-1.5 w-1.5 rounded-full ${familyDotClass(match.fragrance.family)}`}
+                              />
+                              <span>{match.fragrance.family}</span>
+                            </span>
                           </p>
                           <p className="mt-1 text-xs text-ink-muted">
                             {match.overlap.sharedNotes.length > 0
@@ -343,7 +397,7 @@ export function BlindBuyView({
                               : "No shared notes"}
                           </p>
                         </div>
-                        <p className="shrink-0 font-serif text-2xl text-ink">
+                        <p className="shrink-0 font-serif tabular-nums text-2xl text-ink">
                           {match.overlap.percent}%
                         </p>
                       </li>
@@ -366,7 +420,7 @@ export function BlindBuyView({
                       {evaluation.newlyCoveredMoments.map((moment) => (
                         <li
                           key={moment.id}
-                          className="border border-hairline bg-surface px-3 py-1 text-sm text-ink-secondary"
+                          className="border border-hairline bg-surface px-3 py-1 tabular-nums text-sm text-ink-secondary"
                         >
                           {moment.label} ({moment.tempF}°F)
                         </li>
@@ -376,8 +430,15 @@ export function BlindBuyView({
 
                   {evaluation.addsNewFamily &&
                   evaluation.verdict !== "starter" ? (
-                    <p className="mt-3 text-sm text-ink-secondary">
-                      Opens a new family on your shelf: {selectedBottle.family}.
+                    <p className="mt-3 flex items-center gap-1.5 text-sm text-ink-secondary">
+                      <span>Opens a new family on your shelf:</span>
+                      <span className="inline-flex items-center gap-1.5 text-ink">
+                        <span
+                          aria-hidden="true"
+                          className={`inline-block h-2 w-2 rounded-full ${familyDotClass(selectedBottle.family)}`}
+                        />
+                        <span>{selectedBottle.family}</span>
+                      </span>
                     </p>
                   ) : null}
                 </div>

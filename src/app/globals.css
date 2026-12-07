@@ -17,6 +17,14 @@
   --caution-bg: #fbf4e8;
   --negative: #8c342b;
   --negative-bg: #faeeec;
+  --family-citrus: #c79a3b;
+  --family-aquatic: #4f7d8b;
+  --family-aromatic: #5c7758;
+  --family-woody: #7a5b43;
+  --family-amber: #b36a32;
+  --family-gourmand: #9c524b;
+  --family-leather: #4c3f37;
+  --family-floral: #8e6b7c;
 }
 
 @theme inline {
@@ -36,6 +44,14 @@
   --color-caution-bg: var(--caution-bg);
   --color-negative: var(--negative);
   --color-negative-bg: var(--negative-bg);
+  --color-family-citrus: var(--family-citrus);
+  --color-family-aquatic: var(--family-aquatic);
+  --color-family-aromatic: var(--family-aromatic);
+  --color-family-woody: var(--family-woody);
+  --color-family-amber: var(--family-amber);
+  --color-family-gourmand: var(--family-gourmand);
+  --color-family-leather: var(--family-leather);
+  --color-family-floral: var(--family-floral);
   --font-serif: var(--font-newsreader), Georgia, "Times New Roman", serif;
   --font-sans: var(--font-inter), system-ui, -apple-system, sans-serif;
 }
@@ -47,4 +63,28 @@ body {
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+}
+
+:is(a, button, input, select, textarea, [tabindex]):focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+@keyframes top-pick-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.animate-top-pick {
+  animation: top-pick-fade 150ms ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-top-pick {
+    animation: none;
+  }
 }

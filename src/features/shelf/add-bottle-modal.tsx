@@ -122,7 +122,7 @@ export function AddBottleModal({
             onChange={(event) => setQuery(event.target.value)}
             placeholder="Search by name, house, family, or note..."
             autoFocus
-            className="w-full border border-hairline bg-bg px-3.5 py-2 text-sm text-ink outline-none transition-colors focus:border-ink"
+            className="w-full border border-hairline bg-bg px-3.5 py-2 text-sm text-ink transition-colors focus:border-ink"
           />
           {errorMessage ? (
             <p role="alert" className="mt-2 text-sm text-negative">

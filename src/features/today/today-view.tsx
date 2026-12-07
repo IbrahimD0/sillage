@@ -1,7 +1,12 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import type { Fragrance, Occasion, TimeOfDay } from "@/domain/fragrance";
+import type {
+  Family,
+  Fragrance,
+  Occasion,
+  TimeOfDay,
+} from "@/domain/fragrance";
 import { rankShelf } from "@/domain/wear-score";
 import { fetchLocalTemperatureF } from "./fetch-weather";
 
@@ -41,6 +46,36 @@ function labelTimeOfDay(timeOfDay: TimeOfDay): string {
       throw new Error(`Unhandled time of day: ${String(exhaustive)}`);
     }
   }
+}
+
+function familyDotClass(family: Family): string {
+  switch (family) {
+    case "citrus":
+      return "bg-family-citrus";
+    case "aquatic":
+      return "bg-family-aquatic";
+    case "aromatic":
+      return "bg-family-aromatic";
+    case "woody":
+      return "bg-family-woody";
+    case "amber":
+      return "bg-family-amber";
+    case "gourmand":
+      return "bg-family-gourmand";
+    case "leather":
+      return "bg-family-leather";
+    case "floral":
+      return "bg-family-floral";
+    default: {
+      const exhaustive: never = family;
+      throw new Error(`Unhandled fragrance family: ${String(exhaustive)}`);
+    }
+  }
+}
+
+function scoreBarPercent(value: number, max: number): string {
+  const pct = Math.max(0, Math.min(100, Math.round((value / max) * 100)));
+  return `${pct}%`;
 }
 
 export function TodayView({ shelf, onGoToShelf }: TodayViewProps) {
@@ -178,7 +213,7 @@ export function TodayView({ shelf, onGoToShelf }: TodayViewProps) {
                       }
                     }}
                     placeholder="e.g. 68"
-                    className="w-full border border-hairline-strong bg-surface py-2 pl-3.5 pr-9 text-sm text-ink outline-none transition-colors focus:border-ink"
+                    className="w-full border border-hairline-strong bg-surface py-2 pl-3.5 pr-9 tabular-nums text-sm text-ink transition-colors focus:border-ink"
                   />
                   <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-sm text-ink-muted">
                     °F
@@ -221,7 +256,10 @@ export function TodayView({ shelf, onGoToShelf }: TodayViewProps) {
             </div>
           ) : (
             <div className="space-y-8">
-              <article className="border border-hairline-strong bg-surface p-6 sm:p-8">
+              <article
+                key={topPick.fragrance.id}
+                className="animate-top-pick border border-hairline-strong bg-surface p-6 sm:p-8"
+              >
                 <div className="flex flex-col gap-6 sm:flex-row sm:items-start sm:justify-between">
                   <div className="min-w-0">
                     <p className="text-xs text-ink-muted">Top pick</p>
@@ -231,10 +269,21 @@ export function TodayView({ shelf, onGoToShelf }: TodayViewProps) {
                         {topPick.fragrance.concentration}
                       </span>
                     </h2>
-                    <p className="mt-1 text-sm text-ink-secondary">
-                      {topPick.fragrance.house} · {topPick.fragrance.family} ·
-                      Ideal {topPick.fragrance.tempLowF}–
-                      {topPick.fragrance.tempHighF}°F
+                    <p className="mt-1 flex flex-wrap items-center gap-x-1.5 tabular-nums text-sm text-ink-secondary">
+                      <span>{topPick.fragrance.house}</span>
+                      <span aria-hidden="true">·</span>
+                      <span className="inline-flex items-center gap-1.5">
+                        <span
+                          aria-hidden="true"
+                          className={`inline-block h-2 w-2 rounded-full ${familyDotClass(topPick.fragrance.family)}`}
+                        />
+                        <span>{topPick.fragrance.family}</span>
+                      </span>
+                      <span aria-hidden="true">·</span>
+                      <span>
+                        Ideal {topPick.fragrance.tempLowF}–
+                        {topPick.fragrance.tempHighF}°F
+                      </span>
                     </p>
                     <p className="mt-4 text-sm text-ink">
                       {topPick.score.weakestNote
@@ -244,7 +293,7 @@ export function TodayView({ shelf, onGoToShelf }: TodayViewProps) {
                   </div>
 
                   <div className="shrink-0 sm:text-right">
-                    <p className="font-serif text-5xl font-normal leading-none text-ink">
+                    <p className="font-serif tabular-nums text-5xl font-normal leading-none text-ink">
                       {topPick.score.total}
                     </p>
                     <p className="mt-1 text-xs text-ink-muted">out of 100</p>
@@ -254,33 +303,66 @@ export function TodayView({ shelf, onGoToShelf }: TodayViewProps) {
                 <dl className="mt-6 grid grid-cols-3 gap-4 border-t border-hairline pt-5 text-sm">
                   <div>
                     <dt className="text-xs text-ink-muted">Occasion</dt>
-                    <dd className="mt-1 font-serif text-xl text-ink">
+                    <dd className="mt-1 font-serif tabular-nums text-xl text-ink">
                       {topPick.score.occasion}
                       <span className="font-sans text-xs text-ink-muted">
                         {" "}
                         / 40
                       </span>
                     </dd>
+                    <div
+                      aria-hidden="true"
+                      className="mt-2 h-0.5 w-full bg-hairline"
+                    >
+                      <div
+                        className="h-full bg-ink transition-[width] duration-150"
+                        style={{
+                          width: scoreBarPercent(topPick.score.occasion, 40),
+                        }}
+                      />
+                    </div>
                   </div>
                   <div>
                     <dt className="text-xs text-ink-muted">Time</dt>
-                    <dd className="mt-1 font-serif text-xl text-ink">
+                    <dd className="mt-1 font-serif tabular-nums text-xl text-ink">
                       {topPick.score.time}
                       <span className="font-sans text-xs text-ink-muted">
                         {" "}
                         / 30
                       </span>
                     </dd>
+                    <div
+                      aria-hidden="true"
+                      className="mt-2 h-0.5 w-full bg-hairline"
+                    >
+                      <div
+                        className="h-full bg-ink transition-[width] duration-150"
+                        style={{
+                          width: scoreBarPercent(topPick.score.time, 30),
+                        }}
+                      />
+                    </div>
                   </div>
                   <div>
                     <dt className="text-xs text-ink-muted">Weather</dt>
-                    <dd className="mt-1 font-serif text-xl text-ink">
+                    <dd className="mt-1 font-serif tabular-nums text-xl text-ink">
                       {topPick.score.weather}
                       <span className="font-sans text-xs text-ink-muted">
                         {" "}
                         / 30
                       </span>
                     </dd>
+                    <div
+                      aria-hidden="true"
+                      className="mt-2 h-0.5 w-full bg-hairline"
+                    >
+                      <div
+                        className="h-full bg-ink transition-[width] duration-150"
+                        style={{
+                          width: scoreBarPercent(topPick.score.weather, 30),
+                        }}
+                      />
+                    </div>
                   </div>
                 </dl>
               </article>
@@ -297,7 +379,7 @@ export function TodayView({ shelf, onGoToShelf }: TodayViewProps) {
                         className="flex items-start justify-between gap-4 py-4"
                       >
                         <div className="flex min-w-0 gap-4">
-                          <span className="w-5 shrink-0 pt-1 text-sm text-ink-muted">
+                          <span className="w-5 shrink-0 pt-1 tabular-nums text-sm text-ink-muted">
                             {idx + 2}
                           </span>
                           <div className="min-w-0">
@@ -307,19 +389,30 @@ export function TodayView({ shelf, onGoToShelf }: TodayViewProps) {
                                 {item.fragrance.concentration}
                               </span>
                             </p>
-                            <p className="text-xs text-ink-secondary">
-                              {item.fragrance.house} · {item.fragrance.family}
-                              {item.score.weakestNote
-                                ? ` · ${item.score.weakestNote}`
-                                : ""}
+                            <p className="flex flex-wrap items-center gap-x-1.5 text-xs text-ink-secondary">
+                              <span>{item.fragrance.house}</span>
+                              <span aria-hidden="true">·</span>
+                              <span className="inline-flex items-center gap-1.5">
+                                <span
+                                  aria-hidden="true"
+                                  className={`inline-block h-1.5 w-1.5 rounded-full ${familyDotClass(item.fragrance.family)}`}
+                                />
+                                <span>{item.fragrance.family}</span>
+                              </span>
+                              {item.score.weakestNote ? (
+                                <>
+                                  <span aria-hidden="true">·</span>
+                                  <span>{item.score.weakestNote}</span>
+                                </>
+                              ) : null}
                             </p>
                           </div>
                         </div>
                         <div className="shrink-0 text-right">
-                          <p className="font-serif text-2xl text-ink">
+                          <p className="font-serif tabular-nums text-2xl text-ink">
                             {item.score.total}
                           </p>
-                          <p className="text-xs text-ink-muted">
+                          <p className="tabular-nums text-xs text-ink-muted">
                             {item.score.occasion}/{item.score.time}/
                             {item.score.weather}
                           </p>
