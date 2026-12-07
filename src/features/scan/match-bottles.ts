@@ -26,7 +26,6 @@ const HOUSE_ALIASES: Readonly<Record<string, string>> = {
   ysl: "yves saint laurent",
   ck: "calvin klein",
   pdm: "parfums de marly",
-  "giorgio armani": "emporio armani",
 };
 
 const CONCENTRATION_PHRASES: ReadonlyArray<{

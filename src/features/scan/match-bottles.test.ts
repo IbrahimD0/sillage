@@ -233,6 +233,19 @@ describe("matchBottles", () => {
     expect(results[0]?.status).toBe("ambiguous");
   });
 
+  it("does not alias Giorgio Armani to Emporio Armani", () => {
+    const houseOnly = matchBottles([{ house: "Giorgio Armani" }], CATALOG);
+    const mismatchedHouse = matchBottles(
+      [{ house: "Giorgio Armani", name: "Stronger With You Intensely" }],
+      CATALOG,
+    );
+
+    expect(houseOnly).toHaveLength(1);
+    expect(houseOnly[0]?.status).toBe("unmatched");
+    expect(mismatchedHouse).toHaveLength(1);
+    expect(mismatchedHouse[0]?.status).toBe("ambiguous");
+  });
+
   it("matches Hawas Ice when For Him appears inside the label name", () => {
     const results = matchBottles(
       [{ house: "RASASI", name: "HAWAS For Him Ice" }],
