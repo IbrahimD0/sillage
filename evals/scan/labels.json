@@ -1,0 +1,31 @@
+[
+  {
+    "photo": "public/samples/clean.jpg",
+    "expectedSlugs": [
+      "dolce-gabbana-the-one",
+      "armani-stronger-with-you-intensely"
+    ],
+    "outOfCatalogCount": 0
+  },
+  {
+    "photo": "public/samples/shelf.jpg",
+    "expectedSlugs": [
+      "dolce-gabbana-the-one",
+      "armani-stronger-with-you-intensely",
+      "prada-lhomme",
+      "french-avenue-liquid-brun",
+      "rasasi-hawas-ice"
+    ],
+    "outOfCatalogCount": 0
+  },
+  {
+    "photo": "public/samples/mixed.jpg",
+    "expectedSlugs": [
+      "al-haramain-leather-oudh",
+      "calvin-klein-obsession",
+      "valentino-uomo-born-in-roma-green-stravaganza",
+      "ysl-y-edp-intense"
+    ],
+    "outOfCatalogCount": 2
+  }
+]
